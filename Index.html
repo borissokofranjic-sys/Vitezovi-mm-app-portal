@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MK Vitezovi MM — Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 16px; background: #111; color: #eee; }
+input, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #444; font-size: 16px; }
+input { background: #1e1e1e; color: #fff; }
+button { background: #c62828; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+pre { background: #1a1a1a; padding: 12px; border-radius: 6px; overflow: auto; }
+</style>
+</head>
+<body>
+<h2>MK Vitezovi MM</h2>
+<div id="login-box">
+<input id="email" type="email" value="boris.soko.franjic@gmail.com" placeholder="Email" />
+<input id="password" type="password" placeholder="Lozinka" />
+<button onclick="login()">Prijavi se</button>
+</div>
+<div id="app-box" style="display:none;">
+<p id="status"></p>
+<button onclick="logout()">Odjavi se</button>
+<pre id="profile"></pre>
+</div>
+<p id="msg"></p>
+
+<script>
+const SUPABASE_URL = "https://wamsovvdxgoqgbpfbvch.supabase.co";
+const SUPABASE_KEY = "sb_publishable_AYyjA2SvpsMD1oss8bwDOA_mH6BOOrV";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function login() {
+const email = document.getElementById("email").value.trim();
+const password = document.getElementById("password").value;
+const { error } = await sb.auth.signInWithPassword({ email, password });
+document.getElementById("msg").textContent = error ? error.message : "";
+refresh();
+}
+
+async function logout() {
+await sb.auth.signOut();
+refresh();
+}
+
+async function refresh() {
+const { data: { user } } = await sb.auth.getUser();
+const loginBox = document.getElementById("login-box");
+const appBox = document.getElementById("app-box");
+if (!user) {
+loginBox.style.display = "block";
+appBox.style.display = "none";
+return;
+}
+loginBox.style.display = "none";
+appBox.style.display = "block";
+document.getElementById("status").textContent = "Prijavljen: " + user.email;
+
+const { data, error } = await sb
+.from("profiles")
+.select("id, email, role, status, can_log")
+.eq("id", user.id)
+.single();
+
+document.getElementById("profile").textContent =
+error ? ("Greška: " + error.message) : JSON.stringify(data, null, 2);
+}
+
+refresh();
+</script>
+</body>
+</html>
+
