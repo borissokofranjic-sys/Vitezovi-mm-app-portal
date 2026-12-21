@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MK Vitezovi MM — Klupski portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121212;
+      color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      margin: 0;
+    }
+    .card {
+      background: #1e1e1e;
+      padding: 22px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    h2, h3 {
+      text-align: center;
+      margin-top: 0;
+    }
+    .subtitle {
+      text-align: center;
+      color: #b5b5b5;
+      font-size: 13px;
+      margin-top: -10px;
+      margin-bottom: 16px;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border-radius: 6px;
+      border: none;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    input {
+      background: #2b2b2b;
+      color: #fff;
+    }
+    button {
+      background: #fdcc09;
+      color: #121212;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #e4b606;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .box {
+      background: #292929;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-approve {
+      width: auto;
+      padding: 7px 12px;
+      margin: 0;
+      background: #28a745;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #3a3a3a;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-logout {
+      background: #c92a2a;
+      color: #fff;
+      margin-top: 16px;
+    }
+    .toggle {
+      text-align: center;
+      cursor: pointer;
+      color: #fdcc09;
+      margin-top: 10px;
+    }
+    .error-box {
+      background: #4a151b;
+      border: 1px solid #c92a2a;
+      color: #ffd6da;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin: 8px 0;
+      word-break: break-word;
+    }
+    .muted {
+      color: #b5b5b5;
+      font-size: 13px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>MK Vitezovi MM</h2>
+    <div class="subtitle">Vitez • Since 2016 • Klupski portal</div>
+
+    <div id="auth-section">
+      <div id="auth-error" class="error-box hidden"></div>
+
+      <div id="login-form">
+        <input type="email" id="login-email" placeholder="E-mail" autocomplete="email">
+        <input type="password" id="login-password" placeholder="Lozinka" autocomplete="current-password">
+        <button type="button" onclick="login()">Prijavi se</button>
+        <button type="button" class="btn-secondary" onclick="resetPassword()">Zaboravljena lozinka</button>
+      </div>
+
+      <div id="register-form" class="hidden">
+        <input type="text" id="reg-name" placeholder="Ime i prezime / Nadimak">
+        <input type="email" id="reg-email" placeholder="E-mail" autocomplete="email">
+        <input type="password" id="reg-password" placeholder="Lozinka" autocomplete="new-password">
+        <button type="button" onclick="register()">Zatraži pristup</button>
+      </div>
+
+      <p class="toggle" onclick="toggleAuth()">
+        <span id="auth-toggle-text">Nemaš račun? Registriraj se</span>
+      </p>
+    </div>
+
+    <div id="app-section" class="hidden">
+      <p id="user-status-msg" class="box"></p>
+
+      <div id="events-area" class="hidden">
+        <h3>Događaji i prisustvo</h3>
+        <div id="events-list"></div>
+      </div>
+
+      <div id="admin-area" class="hidden">
+        <h3>Novi događaj</h3>
+        <div class="box">
+          <input type="text" id="new-event-title" placeholder="Naziv (npr. Buba moto party)">
+          <input type="date" id="new-event-date">
+          <button type="button" onclick="createEvent()">Dodaj događaj</button>
+        </div>
+
+        <h3>Članovi na čekanju</h3>
+        <div id="pending-list"></div>
+      </div>
+
+      <button type="button" class="btn-logout" onclick="logout()">Odjavi se</button>
+    </div>
+  </div>
+
+  <script>
+    // Zamijeni sa svojim podacima iz Supabase -> Project Settings -> API
+    const SUPABASE_URL = 'TVOJ_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TVOJ_SUPABASE_ANON_KEY';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentUser = null;
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+      const box = document.getElementById('auth-error');
+      box.textContent = '';
+      box.classList.add('hidden');
+    }
+
+    function toggleAuth() {
+      clearAuthError();
+      const loginDiv = document.getElementById('login-form');
+      const registerDiv = document.getElementById('register-form');
+      const toggleText = document.getElementById('auth-toggle-text');
+
+      const showRegister = loginDiv.classList.toggle('hidden');
+      registerDiv.classList.toggle('hidden', !showRegister);
+      toggleText.textContent = showRegister
+        ? 'Već imaš račun? Prijavi se'
+        : 'Nemaš račun? Registriraj se';
+    }
+
+    async function register() {
+      clearAuthError();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document
