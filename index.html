@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>MK Vitezovi MM — Portal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <link rel="apple-touch-icon" href="./IMG_2529.jpg" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f0f0f; --surface: #181818; --card: #222222; --border: #333333;
+      --text: #f5f5f5; --muted: #a3a3a3; --yellow: #facc15; --green: #22c55e; --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--surface); position: relative; }
+    .hidden { display: none !important; }
+    .p-16 { padding: 16px; }
+    h1, h2, h3, h4, p { margin: 0; }
+    .hero {
+      position: relative; height: 200px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, #181818 100%), url('https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80') center/cover no-repeat;
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 18px 16px;
+    }
+    .hero-title { font-size: 24px; font-weight: 800; color: var(--yellow); }
+    .hero-sub { font-size: 13px; font-weight: 600; color: #fff; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+    .pill-year { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+    .login-logo { width: 92px; height: 92px; object-fit: contain; background: #fff; padding: 10px; border-radius: 16px; border: 2px solid var(--yellow); margin: 0 auto 12px; display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .page-header { padding: 20px 16px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .page-header .eyebrow { font-size: 11px; font-weight: 700; color: var(--yellow); text-transform: uppercase; letter-spacing: 0.6px; }
+    .page-header h2 { font-size: 22px; margin-top: 2px; }
+    .stats-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin-top: 14px; }
+    .stats-row-3-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--yellow); }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .stat-box-dark { background: #141414; border: 1px solid var(--border); border-radius: 12px; padding: 12px 6px; text-align: center; }
+    input, textarea, select, button { width: 100%; padding: 11px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; background: #141414; color: var(--text); outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--yellow); }
+    button { background: var(--yellow); color: #111; font-weight: 700; border: none; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: default; }
+    button.secondary { background: #2d2d2d; color: #fff; border: 1px solid #444; }
+    button.danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    button.green { background: var(--green); color: #fff; }
+    button.small { width: auto; padding: 7px 12px; font-size: 12px; margin: 0; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .filter-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .filter-btn { margin: 0; padding: 8px 4px; font-size: 11px; background: #242424; color: var(--muted); border: 1px solid var(--border); }
+    .filter-btn.active { background: var(--yellow); color: #111; border-color: var(--yellow); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #333; color: #fff; }
+    .badge.yellow { background: var(--yellow); color: #111; }
+    .badge.green { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+    .yellow-table { background: var(--yellow); color: #111; border-radius: 12px; overflow: hidden; }
+    .yellow-row { display: grid; grid-template-columns: 1.35fr 0.65fr 0.65fr 0.65fr; padding: 10px; border-bottom: 1px solid rgba(0,0,0,0.12); font-size: 12px; font-weight: 600; align-items: center; gap: 4px; }
+    .yellow-row.head { font-size: 10px; font-weight: 800; text-transform: uppercase; background: rgba(0,0,0,0.06); }
+    .yellow-row:last-child { border-bottom: none; }
+    .stat-cell-btn { margin: 0; padding: 6px 2px; border-radius: 8px; background: rgba(0,0,0,0.12); color: #111; font-size: 11px; font-weight: 800; text-align: center; border: 1px solid rgba(0,0,0,0.16); }
+    .member-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .member-item:last-child { border-bottom: none; }
+    .avatar-circle { width: 40px; height: 40px; border-radius: 50%; background: #333; color: var(--yellow); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .avatar-lg { width: 78px; height: 78px; border-radius: 50%; background: #2b2b2b; border: 3px solid var(--yellow); color: var(--yellow); font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: -40px auto 10px; position: relative; }
+    .notif-item { display: flex; gap: 12px; align-items: flex-start; }
+    .notif-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--yellow); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #111; }
+    .notif-dot.green { background: var(--green); color: #fff; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .modal-box { width: 100%; max-width: 440px; max-height: 80vh; overflow-y: auto; background: var(--card); border: 1px solid var(--yellow); border-radius: 14px; padding: 16px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #141414; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px; z-index: 100; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 6px 2px; margin: 0; border-radius: 8px; font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--yellow); }
+    .msg { font-size: 13px; margin-top: 6px; color: #fca5a5; }
+    .msg.ok { color: #86efac; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #fatal-err { position: fixed; left: 8px; right: 8px; bottom: 90px; background: #450a0a; color: #fecaca; border: 1px solid #ef4444; padding: 10px; border-radius: 10px; font-size: 12px; z-index: 500; display: none; }
+  </style>
+</head>
+<body>
+<div id="fatal-err"></div>
+<div class="app-container">
+  <div id="login-view" class="p-16" style="padding-top:40px;">
+    <div class="card" style="text-align:center;">
+      <img src="./IMG_2529.jpg" alt="MK Vitezovi MM" class="login-logo" onerror="this.style.display='none'" />
+      <div class="hero-title" style="margin-bottom:4px;">MK Vitezovi MM</div>
+      <p class="muted" style="margin-bottom:16px;">Vitez • Since 2016 • Klupski Portal</p>
+      <input id="reg-name" type="text" placeholder="Ime i prezime (samo za registraciju)" />
+      <input id="login-email" type="email" value="boris.soko.franjic@gmail.com" placeholder="Email" />
+      <input id="login-password" type="password" placeholder="Lozinka (min. 6 znakova)" />
+      <button onclick="login()">Prijavi se</button>
+      <button class="secondary" onclick="registerMember()">Registruj se</button>
+      <button class="secondary" onclick="sendReset()">Zaboravljena lozinka</button>
+      <p id="login-msg" class="msg"></p>
+    </div>
+  </div>
+
+  <div id="reset-view" class="p-16 hidden" style="padding-top:60px;">
+    <div class="card">
+      <h3 style="margin-bottom:10px; color:var(--yellow);">Postavi novu lozinku</h3>
+      <input id="new-password" type="password" placeholder="Nova lozinka (min. 6 znakova)" />
+      <button onclick="updatePassword()">Spremi lozinku</button>
+      <p id="reset-msg" class="msg"></p>
+    </div>
+  </div>
+
+  <div id="app-view" class="hidden">
+    <div id="view-home">
+      <div class="hero" id="home-hero">
+        <div class="hero-title">MK Vitezovi MM</div>
+        <div class="hero-sub">VITEZ <span class="pill-year">Since 2016</span></div>
+      </div>
+      <div class="p-16">
+        <div class="card" style="text-align:center;">
+          <h3 style="font-size:15px;">Klupska Statistika</h3>
+          <div class="stats-row-4">
+            <div><div class="stat-num" id="home-cnt-events">0</div><div class="stat-lbl">Susreta</div></div>
+            <div><div class="stat-num" id="home-cnt-actions">0</div><div class="stat-lbl">Akcija</div></div>
+            <div><div class="stat-num" id="home-cnt-meetings">0</div><div class="stat-lbl">Sastanaka</div></div>
+            <div><div class="stat-num" id="home-cnt-members">0</div><div class="stat-lbl">Članova</div></div>
+          </div>
+        </div>
+        <div class="row-between" style="margin:14px 2px 8px;">
+          <h3>Najaktivniji Članovi</h3>
+          <button class="small secondary" onclick="nav('stats')">Vidi sve</button>
+        </div>
+        <div class="card" id="home-top-members" style="padding:8px 16px;"><div class="muted" style="padding:8px 0;">Učitavanje...</div></div>
+      </div>
+    </div>
+
+    <div id="view-events" class="hidden">
+      <div class="page-header">
+        <div><div class="eyebrow">MK Vitezovi MM</div><h2>Klupski Događaji</h2></div>
+        <button id="btn-toggle-ev-form" class="small hidden" onclick="toggleEl('add-ev-card')">+ Novo</button>
+      </div>
+      <div class="p-16">
+        <div id="add-ev-card" class="card hidden">
+          <h4 style="color:var(--yellow); margin-bottom:8px;">Novi Klupski Događaj</h4>
+          <input id="ev-title" placeholder="npr. Zimski Party 2026" />
+          <select id="ev-type">
+            <option value="moto_susret">Moto susret / vožnja</option>
+            <option value="radna_akcija">Radna akcija</option>
+            <option value="sastanak">Sastanak</option>
+          </select>
+          <input id="ev-date" type="datetime-local" />
+          <input id="ev-location" placeholder="Lokacija (npr. Klupska kuća, Vitez)" />
+          <textarea id="ev-desc" rows="2" placeholder="Opis (opcionalno)"></textarea>
+          <button onclick="addEvent()">Dodaj događaj</button>
+          <p id="ev-msg" class="msg"></p>
+        </div>
+        <div class="row-between" style="margin-bottom:10px; gap:6px;">
+          <input id="ev-search" type="search" placeholder="🔍 Traži događaj (npr. Benkovac, klub, susret...)" oninput="renderEvents()" style="margin:0;" />
+          <button class="small secondary" onclick="clearEventSearch()">✕</button>
+        </div>
+        <div class="filter-row">
+          <button class="filter-btn active" id="filter-all" onclick="setEventFilter('all')">Sve</button>
+          <button class="filter-btn" id="filter-moto_susret" onclick="setEventFilter('moto_susret')">Susreti</button>
+          <button class="filter-btn" id="filter-radna_akcija" onclick="setEventFilter('radna_akcija')">Akcije</button>
+          <button class="filter-btn" id="filter-sastanak" onclick="setEventFilter('sastanak')">Sastanci</button>
+        </div>
+        <div id="events-list"></div>
+      </div>
+    </div>
+
+    <div id="view-ann" class="hidden">
+      <div class="page-header">
+        <div><h2>Obavijesti</h2><div class="eyebrow">MK Vitezovi MM</div></div>
+        <button id="btn-toggle-ann-form" class="small hidden" onclick="toggleEl('add-ann-card')">+ Novo</button>
+      </div>
+      <div class="p-16">
+        <div id="add-ann-card" class="card hidden">
+          <h4 style="color:var(--yellow); margin-bottom:8px;">Nova Obavijest</h4>
+          <input id="ann-title" placeholder="Naslov obavijesti" />
+          <textarea id="ann-body" rows="3" placeholder="Tekst obavijesti"></textarea>
+          <button onclick="addAnnouncement()">Objavi</button>
+          <p id="ann-msg" class="msg"></p>
+        </div>
+        <div id="ann-list"></div>
+      </div>
+    </div>
+
+    <div id="view-stats" class="hidden">
+      <div class="page-header"><div><h2>Statistika Članova</h2><div class="muted">MK Vitezovi MM • Klikni na broj za popis</div></div></div>
+      <div class="p-16">
+        <div class="stats-row-3-boxes">
+          <div class="stat-box-dark"><div class="stat-lbl">Susreti</div><div class="stat-num" id="st-total-meets">0</div></div>
+          <div class="stat-box-dark"><div class="stat-lbl">Akcije</div><div class="stat-num" id="st-total-actions">0</div></div>
+          <div class="stat-box-dark"><div class="stat-lbl">Sastanci</div><div class="stat-num" id="st-total-meetings">0</div></div>
+        </div>
+        <div class="yellow-table">
+          <div class="yellow-row head"><div>Član</div><div style="text-align:center;">Susreti</div><div style="text-align:center;">Akcije</div><div style="text-align:center;">Sastanci</div></div>
+          <div id="stats-table-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-profile" class="hidden">
+      <div class="hero" style="height:140px;" id="profile-hero"></div>
+      <div class="p-16" style="padding-top:0;">
+        <div class="avatar-lg" id="prof-initials">MV</div>
+        <div style="text-align:center; margin-bottom:16px;"><h2 id="prof-name">—</h2><span class="badge yellow" id="prof-badge" style="margin-top:6px;">ČLAN</span></div>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;"><span class="muted">Status člana</span><span class="badge green" id="prof-status">Aktivni član</span></div>
+          <div class="row-between" style="margin-bottom:10px;"><span class="muted">Funkcija</span><strong id="prof-role">—</strong></div>
+          <div class="row-between" style="margin-bottom:10px;"><span class="muted">Član od</span><strong id="prof-since">2016. godine</strong></div>
+          <div class="row-between"><span class="muted">Članarina</span><strong id="prof-fee" style="color:var(--green);">—</strong></div>
+        </div>
+        <div id="admin-panel" class="hidden">
+          <h3 style="color:var(--yellow); margin:16px 0 8px;">Admin Panel — Sadržaj</h3>
+          <div class="card">
+            <h4 style="margin-bottom:8px;">Pozadinska slika (Home Cover)</h4>
+            <input id="set-cover-url" placeholder="URL naslovne slike (https://...)" />
+            <button class="small" onclick="saveCover()">Spremi sliku</button>
+            <p id="cover-msg" class="msg"></p>
+          </div>
+          <div class="card">
+            <h4 style="margin-bottom:8px;">Upravljanje članovima</h4>
+            <div id="admin-members-list"></div>
+            <p id="admin-member-msg" class="msg"></p>
+          </div>
+        </div>
+        <button class="secondary" onclick="logout()" style="margin-top:8px;">Odjavi se</button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-home" onclick="nav('home')"><span class="ico">🏠</span>Početna</button>
+      <button class="nav-btn" id="nav-events" onclick="nav('events')"><span class="ico">📅</span>Događaji</button>
+      <button class="nav-btn" id="nav-ann" onclick="nav('ann')"><span class="ico">🔔</span>Objave</button>
+      <button class="nav-btn" id="nav-stats" onclick="nav('stats')"><span class="ico">📊</span>Statistika</button>
+      <button class="nav-btn" id="nav-profile" onclick="nav('profile')"><span class="ico">👤</span>Profil</button>
+    </nav>
+  </div>
+</div>
+
+<div id="member-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeMemberModal()">
+  <div class="modal-box">
+    <div class="row-between" style="margin-bottom:10px;">
+      <div><div id="modal-category-label" style="font-size:11px; color:var(--yellow); font-weight:700; text-transform:uppercase;">Pregled aktivnosti</div><h3 id="modal-member-name">Član</h3></div>
+      <button class="small secondary" onclick="closeMemberModal()">Zatvori</button>
+    </div>
+    <div id="modal-member-events"></div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener("error", (e) => {
+    const box = document.getElementById("fatal-err");
+    if (box) { box.style.display = "block"; box.textContent = "JS greška: " + (e.message || "") + " (" + (e.lineno || 0) + ")"; }
+  });
+
+  const SUPABASE_URL = "https://wamsovvdxgoqgbpfbvch.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_AYyjA2SvpsMD1oss8bwDOA_mH6BOOrV";
+  const sb = (window.supabase && typeof window.supabase.createClient === "function") ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+  let currentUser = null, currentProfile = null, isRecovery = false, cacheEvents = [], cacheProfiles = [], cacheAtts = [], eventFilter = "all";
+
+  if (sb && sb.auth) {
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        isRecovery = true;
+        document.getElementById("login-view").classList.add("hidden");
+        document.getElementById("app-view").classList.add("hidden");
+        document.getElementById("reset-view").classList.remove("hidden");
+      }
+    });
+  }
+
+  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+  function normText(s) {
+    return String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  }
+  function clearEventSearch() {
+    const inp = document.getElementById("ev-search");
+    if (inp) inp.value = "";
+    renderEvents();
+  }
+  function toggleEl(id) { document.getElementById(id).classList.toggle("hidden"); }
+  function normType(t) { return t === "radna_akcija" ? "radna_akcija" : (t === "sastanak" ? "sastanak" : "moto_susret"); }
+  function typeLabel(t) { return t === "radna_akcija" ? "Radna akcija" : (t === "sastanak" ? "Sastanak" : "Moto susret"); }
+  function memberDisplayName(m) { return m.full_name || (m.email ? m.email.split("@")[0] : "Član"); }
+
+  function nav(tab) {
+    ["home","events","ann","stats","profile"].forEach(t => {
+      document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+      document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+    });
+    if (tab === "ann") loadAnnouncements();
+    if (["home","events","stats","profile"].includes(tab)) loadAllData();
+  }
+
+  function setEventFilter(filter) {
+    eventFilter = filter;
+    ["all","moto_susret","radna_akcija","sastanak"].forEach(f => document.getElementById("filter-" + f).classList.toggle("active", f === filter));
+    renderEvents();
+  }
+
+  async function login() {
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    const msg = document.getElementById("login-msg");
+    msg.className = "msg";
+    if (!sb) { msg.textContent = "Supabase SDK nije učitan."; return; }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { msg.textContent = error.message; return; }
+    msg.textContent = "";
+    refresh();
+  }
+
+  async function registerMember() {
+    const fullName = document.getElementById("reg-name").value.trim();
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    const msg = document.getElementById("login-msg");
+    msg.className = "msg";
+    if (!sb) { msg.textContent = "Supabase SDK nije učitan."; return; }
+    if (!fullName) { msg.textContent = "Upiši ime i prezime."; return; }
+    if (!email || password.length < 6) { msg.textContent = "Upiši email i lozinku (min. 6 znakova)."; return; }
+    const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin + window.location.pathname } });
+    if (error) { msg.textContent = error.message; return; }
+    msg.className = "msg ok";
+    msg.textContent = "Registracija poslana. Potvrdi email, a zatim čekaj da admin odobri nalog.";
+  }
+
+  async function sendReset() {
+    const email = document.getElementById("login-email").value.trim();
+    const msg = document.getElementById("login-msg");
+    if (!sb || !email) { msg.textContent = "Upiši email."; return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Link za reset lozinke poslan je na " + email;
+  }
+
+  async function updatePassword() {
+    const pw = document.getElementById("new-password").value;
+    const msg = document.getElementById("reset-msg");
+    if (!sb || pw.length < 6) { msg.textContent = "Lozinka mora imati barem 6 znakova."; return; }
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) { msg.textContent = error.message; return; }
+    isRecovery = false;
+    document.getElementById("reset-view").classList.add("hidden");
+    refresh();
+  }
+
+  async function logout() { if (sb) await sb.auth.signOut(); refresh(); }
+
+  async function refresh() {
+    if (isRecovery) return;
+    document.getElementById("login-view").classList.remove("hidden");
+    document.getElementById("app-view").classList.add("hidden");
+    if (!sb) { document.getElementById("login-msg").textContent = "Supabase SDK nije učitan."; return; }
+    try {
+      const { data: { user } } = await sb.auth.getUser();
+      currentUser = user;
+      if (!user) return;
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      currentProfile = prof || { id: user.id, email: user.email, role: "member", status: "pending" };
+      const isAdmin = currentProfile.role === "admin";
+      if (!isAdmin && currentProfile.status !== "approved") {
+        await sb.auth.signOut();
+        document.getElementById("app-view").classList.add("hidden");
+        document.getElementById("login-view").classList.remove("hidden");
+        document.getElementById("login-msg").className = "msg";
+        document.getElementById("login-msg").textContent = "Nalog je na čekanju. Admin mora odobriti pristup.";
+        return;
+      }
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+      const canWrite = isAdmin || currentProfile.can_log === true;
+      document.getElementById("btn-toggle-ev-form").classList.toggle("hidden", !canWrite);
+      document.getElementById("btn-toggle-ann-form").classList.toggle("hidden", !canWrite);
+      document.getElementById("admin-panel").classList.toggle("hidden", !isAdmin);
+      loadCover();
+      nav("home");
+    } catch (err) {
+      document.getElementById("login-msg").textContent = "Greška: " + (err?.message || err);
+    }
+  }
+
+  async function loadCover() {
+    if (!sb) return;
+    const { data } = await sb.from("app_settings").select("value").eq("key", "home_cover").maybeSingle();
+    if (data && data.value) {
+      const safeUrl = encodeURI(String(data.value));
+      const bg = `linear-gradient(180deg, rgba(0,0,0,0.25) 0%, #181818 100%), url('${safeUrl}') center/cover no-repeat`;
+      document.getElementById("home-hero").style.background = bg;
+      document.getElementById("profile-hero").style.background = bg;
+      document.getElementById("set-cover-url").value = data.value;
+    }
+  }
+
+  async function saveCover() {
+    const val = document.getElementById("set-cover-url").value.trim();
+    const msg = document.getElementById("cover-msg");
+    if (!val) { msg.textContent = "Upiši URL slike."; return; }
+    const { error } = await sb.from("app_settings").upsert({ key: "home_cover", value: val });
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Slika spremljena!";
+    if (!error) loadCover();
+  }
+
+  async function loadAllData() {
+    if (!sb) return;
+    try {
+      const [evRes, prRes, atRes] = await Promise.all([
+        sb.from("events").select("*").order("event_date", { ascending: false }),
+        sb.from("profiles").select("*").order("email"),
+        sb.from("event_attendance").select("*")
+      ]);
+      cacheEvents = evRes.data || [];
+      cacheProfiles = prRes.data || [];
+      cacheAtts = atRes.data || [];
+      const freshSelf = cacheProfiles.find(p => String(p.id) === String(currentUser?.id));
+      if (freshSelf) currentProfile = freshSelf;
+      const meets = cacheEvents.filter(e => normType(e.event_type) === "moto_susret");
+      const actions = cacheEvents.filter(e => normType(e.event_type) === "radna_akcija");
+      const meetings = cacheEvents.filter(e => normType(e.event_type) === "sastanak");
+      document.getElementById("home-cnt-events").textContent = meets.length;
+      document.getElementById("home-cnt-actions").textContent = actions.length;
+      document.getElementById("home-cnt-meetings").textContent = meetings.length;
+      document.getElementById("home-cnt-members").textContent = cacheProfiles.length;
+      document.getElementById("st-total-meets").textContent = meets.length;
+      document.getElementById("st-total-actions").textContent = actions.length;
+      document.getElementById("st-total-meetings").textContent = meetings.length;
+      renderHomeTop(); renderEvents(); renderStats(); renderProfile();
+    } catch (err) {
+      const box = document.getElementById("fatal-err");
+      if (box) { box.style.display = "block"; box.textContent = "Greška učitavanja: " + (err?.message || err); }
+    }
+  }
+
+  function renderHomeTop() {
+    const counts = {};
+    cacheAtts.forEach(a => { counts[a.user_id] = (counts[a.user_id] || 0) + 1; });
+    const sorted = [...cacheProfiles].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).slice(0, 5);
+    const el = document.getElementById("home-top-members");
+    if (!sorted.length) { el.innerHTML = `<div class="muted">Nema članova.</div>`; return; }
+    el.innerHTML = sorted.map(m => {
+      const name = memberDisplayName(m);
+      return `<div class="member-item"><div style="display:flex; align-items:center; gap:10px;"><div class="avatar-circle">${esc(name.slice(0,2).toUpperCase())}</div><div><div style="font-weight:700; font-size:14px;">${esc(name)}</div><div style="font-size:11px; color:var(--yellow);">${esc(m.badge_title || (m.role === 'admin' ? 'Administrator' : 'Aktivni član'))}</div></div></div><div style="text-align:right;"><div style="font-weight:800; font-size:16px;">${counts[m.id] || 0}</div><div class="muted" style="font-size:10px;">Aktivnosti</div></div></div>`;
+    }).join("");
+  }
+
+  function renderEvents() {
+    const el = document.getElementById("events-list");
+    const q = normText(document.getElementById("ev-search")?.value || "");
+    const terms = q.split(/\s+/).filter(Boolean);
+    const filtered = cacheEvents.filter(ev => {
+      const evType = normType(ev.event_type);
+      if (eventFilter !== "all" && evType !== eventFilter) return false;
+      if (!terms.length) return true;
+      const evDate = ev.event_date ? new Date(ev.event_date) : null;
+      const dText = (evDate && !isNaN(evDate)) ? evDate.toLocaleString("hr-HR", { weekday: "short", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+      const hay = normText([ev.title, ev.location, ev.description, typeLabel(evType), evType, dText].join(" "));
+      return terms.every(t => hay.includes(t));
+    });
+    if (!filtered.length) {
+      el.innerHTML = `<div class="card muted" style="text-align:center;">${terms.length ? "Nema događaja za taj upit." : "Trenutno nema događaja."}</div>`;
+      return;
+    }
+    const isAdmin = currentProfile?.role === "admin";
+    const now = new Date();
+    el.innerHTML = filtered.map(ev => {
+      const evType = normType(ev.event_type);
+      const evDate = ev.event_date ? new Date(ev.event_date) : null;
+      const validDate = evDate && !isNaN(evDate);
+      const isPast = validDate ? evDate < now : false;
+      const d = validDate ? evDate.toLocaleString("hr-HR", { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+      const attendees = cacheAtts.filter(a => String(a.event_id) === String(ev.id));
+      const going = attendees.some(a => String(a.user_id) === String(currentUser?.id));
+      return `<div class="card"><div class="row-between" style="margin-bottom:8px;"><span class="badge yellow">${esc(typeLabel(evType))}</span><button class="small secondary" style="padding:4px 10px; font-size:11px; border-radius:999px;" onclick="openEventAttendees('${esc(ev.id)}')">${isPast ? "Prisustvovalo" : "Prijavljeno"}: ${attendees.length}</button></div><h3 style="margin-bottom:6px;">${esc(ev.title)}</h3>${d ? `<div class="muted" style="margin-bottom:3px;">📅 ${esc(d)}</div>` : ""}${ev.location ? `<div class="muted" style="margin-bottom:6px;">📍 ${esc(ev.location)}</div>` : ""}${ev.description ? `<p style="font-size:13px; color:#ddd; margin-bottom:10px;">${esc(ev.description)}</p>` : ""}<div class="btn-row"><button class="${going ? 'secondary' : ''}" ${going && !isAdmin ? "disabled" : ""} onclick="toggleAttendance('${esc(ev.id)}', ${going})">${going ? "✓ Potvrđeno" : "+ Dolazim"}</button>${isAdmin ? `<button class="danger small" onclick="deleteEvent('${esc(ev.id)}')">Obriši</button>` : ""}</div></div>`;
+    }).join("");
+  }
+
+  function openEventAttendees(eventId) {
+    const ev = cacheEvents.find(e => String(e.id) === String(eventId));
+    const attendees = cacheAtts.filter(a => String(a.event_id) === String(eventId));
+    const isAdmin = currentProfile?.role === "admin";
+    const profileMap = {};
+    cacheProfiles.forEach(p => { profileMap[String(p.id)] = memberDisplayName(p); });
+    document.getElementById("modal-category-label").textContent = "Popis prisutnih";
+    document.getElementById("modal-member-name").textContent = ev ? ev.title : "Događaj";
+    document.getElementById("modal-member-events").innerHTML = attendees.length
+      ? attendees.map(a => {
+          const uid = esc(a.user_id);
+          const name = esc(profileMap[String(a.user_id)] || "Nepoznat član");
+          return `<div class="member-item"><div style="font-weight:700; font-size:14px;">${name}</div>${isAdmin ? `<button class="danger small" onclick="removeAttendee('${esc(eventId)}', '${uid}')">Ukloni</button>` : ""}</div>`;
+        }).join("")
+      : `<div class="muted" style="padding:12px 0;">Nitko još nije potvrdio dolazak.</div>`;
+    document.getElementById("member-modal").classList.remove("hidden");
+  }
+
+  async function removeAttendee(eventId, userId) {
+    if (currentProfile?.role !== "admin") return;
+    if (!confirm("Ukloniti ovog člana s popisa za ovaj događaj?")) return;
+    await sb.from("event_attendance").delete().eq("event_id", eventId).eq("user_id", userId);
+    await loadAllData();
+    openEventAttendees(eventId);
+  }
+
+  function renderStats() {
+    const body = document.getElementById("stats-table-body");
+    const eventTypeMap = {};
+    cacheEvents.forEach(e => { eventTypeMap[String(e.id)] = normType(e.event_type); });
+    body.innerHTML = cacheProfiles.map(m => {
+      let sCnt = 0, aCnt = 0, mCnt = 0;
+      cacheAtts.filter(a => String(a.user_id) === String(m.id)).forEach(a => {
+        const t = eventTypeMap[String(a.event_id)];
+        if (t === "radna_akcija") aCnt++; else if (t === "sastanak") mCnt++; else sCnt++;
+      });
+      return `<div class="yellow-row"><div>${esc(memberDisplayName(m))}</div><button class="stat-cell-btn" onclick="openMemberModal('${esc(m.id)}', 'moto_susret')">${sCnt}</button><button class="stat-cell-btn" onclick="openMemberModal('${esc(m.id)}', 'radna_akcija')">${aCnt}</button><button class="stat-cell-btn" onclick="openMemberModal('${esc(m.id)}', 'sastanak')">${mCnt}</button></div>`;
+    }).join("");
+  }
+
+  function openMemberModal(memberId, category) {
+    const member = cacheProfiles.find(m => String(m.id) === String(memberId));
+    const cat = normType(category);
+    document.getElementById("modal-category-label").textContent = cat === "radna_akcija" ? "Radne akcije" : (cat === "sastanak" ? "Sastanci" : "Susreti");
+    document.getElementById("modal-member-name").textContent = member ? memberDisplayName(member) : "Član";
+    const userEventIds = new Set(cacheAtts.filter(a => String(a.user_id) === String(memberId)).map(a => String(a.event_id)));
+    const matching = cacheEvents.filter(e => userEventIds.has(String(e.id)) && normType(e.event_type) === cat);
+    document.getElementById("modal-member-events").innerHTML = matching.length ? matching.map(ev => `<div class="card" style="margin-bottom:10px; padding:12px; background:#161616;"><strong>${esc(ev.title)}</strong></div>`).join("") : `<div class="muted" style="padding:12px 0;">Nema evidentiranih aktivnosti.</div>`;
+    document.getElementById("member-modal").classList.remove("hidden");
+  }
+  function closeMemberModal() { document.getElementById("member-modal").classList.add("hidden"); }
+
+  function renderProfile() {
+    const name = memberDisplayName(currentProfile);
+    document.getElementById("prof-initials").textContent = name.slice(0,2).toUpperCase();
+    document.getElementById("prof-name").textContent = name;
+    document.getElementById("prof-badge").textContent = (currentProfile.badge_title || currentProfile.role || "Član").toUpperCase();
+    document.getElementById("prof-status").textContent = currentProfile.status === "approved" ? "Aktivni član" : "Na čekanju";
+    document.getElementById("prof-role").textContent = currentProfile.role === "admin" ? "Administrator" : "Član";
+    document.getElementById("prof-since").textContent = (currentProfile.member_since || 2016) + ". godine";
+    document.getElementById("prof-fee").textContent = currentProfile.fee_paid ? "✓ Plaćeno" : "Nije evidentirano";
+    if (currentProfile.role === "admin") {
+      document.getElementById("admin-members-list").innerHTML = cacheProfiles.map(m => {
+        const id = esc(m.id);
+        const isSelf = String(m.id) === String(currentUser?.id);
+        return `<div class="member-item" style="flex-direction:column; align-items:stretch; gap:8px; padding:12px 0;"><div class="row-between"><div><div style="font-weight:700; font-size:13px;">${esc(memberDisplayName(m))}</div><div class="muted">${esc(m.email || "")} • ${esc(m.status)}</div></div><div class="btn-row" style="margin:0;"><button class="small ${m.status === 'approved' ? 'secondary' : 'green'}" onclick="setMemberStatus('${id}', '${m.status === 'approved' ? 'pending' : 'approved'}')">${m.status === 'approved' ? 'Pauziraj' : 'Odobri'}</button>${!isSelf ? `<button class="small danger" onclick="deleteMember('${id}')">Ukloni</button>` : ""}</div></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"><input id="m-name-${id}" value="${esc(m.full_name || '')}" placeholder="Ime / nadimak" /><input id="m-badge-${id}" value="${esc(m.badge_title || '')}" placeholder="Funkcija / bedž" /><input id="m-since-${id}" type="number" value="${esc(m.member_since || 2016)}" placeholder="Godina" /><select id="m-fee-${id}"><option value="true" ${m.fee_paid ? "selected" : ""}>Članarina: Plaćeno</option><option value="false" ${!m.fee_paid ? "selected" : ""}>Članarina: Nije plaćeno</option></select></div><button class="small secondary" onclick="saveMemberEdit('${id}')">Spremi izmjene člana</button></div>`;
+      }).join("");
+    }
+  }
+
+  async function saveMemberEdit(id) {
+    if (currentProfile?.role !== "admin") return;
+    const msg = document.getElementById("admin-member-msg");
+    const payload = {
+      full_name: document.getElementById("m-name-" + id).value.trim() || null,
+      badge_title: document.getElementById("m-badge-" + id).value.trim() || null,
+      member_since: parseInt(document.getElementById("m-since-" + id).value, 10) || 2016,
+      fee_paid: document.getElementById("m-fee-" + id).value === "true"
+    };
+    const { error } = await sb.from("profiles").update(payload).eq("id", id);
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Podaci člana spremljeni.";
+    if (!error) loadAllData();
+  }
+
+  async function deleteMember(id) {
+    if (currentProfile?.role !== "admin" || String(id) === String(currentUser?.id)) return;
+    if (!confirm("Ukloniti ovog člana s portala?")) return;
+    const msg = document.getElementById("admin-member-msg");
+    await sb.from("event_attendance").delete().eq("user_id", id);
+    const { error } = await sb.from("profiles").delete().eq("id", id);
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Član uklonjen.";
+    if (!error) loadAllData();
+  }
+
+  async function addEvent() {
+    const title = document.getElementById("ev-title").value.trim();
+    const event_type = document.getElementById("ev-type").value;
+    const dateVal = document.getElementById("ev-date").value;
+    const location = document.getElementById("ev-location").value.trim();
+    const description = document.getElementById("ev-desc").value.trim();
+    const msg = document.getElementById("ev-msg");
+    if (!title) { msg.textContent = "Upiši naziv događaja."; return; }
+    const payload = { title, event_type };
+    if (dateVal) payload.event_date = new Date(dateVal).toISOString();
+    if (location) payload.location = location;
+    if (description) payload.description = description;
+    const { error } = await sb.from("events").insert(payload);
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Događaj dodan!";
+    if (!error) { document.getElementById("ev-title").value = ""; document.getElementById("ev-desc").value = ""; loadAllData(); }
+  }
+
+  async function deleteEvent(id) { if (currentProfile?.role === "admin" && confirm("Obrisati događaj?")) { await sb.from("events").delete().eq("id", id); loadAllData(); } }
+  async function toggleAttendance(eventId, going) {
+    const isAdmin = currentProfile?.role === "admin";
+    if (going && !isAdmin) return;
+    if (going && isAdmin) await sb.from("event_attendance").delete().eq("event_id", eventId).eq("user_id", currentUser.id);
+    else await sb.from("event_attendance").insert({ event_id: eventId, user_id: currentUser.id });
+    loadAllData();
+  }
+
+  async function loadAnnouncements() {
+    const el = document.getElementById("ann-list");
+    const { data, error } = await sb.from("announcements").select("*").order("created_at", { ascending: false });
+    if (error) { el.innerHTML = `<div class="card msg">${esc(error.message)}</div>`; return; }
+    if (!data || !data.length) { el.innerHTML = `<div class="card muted" style="text-align:center;">Nema obavijesti.</div>`; return; }
+    const isAdmin = currentProfile?.role === "admin";
+    el.innerHTML = data.map((a, i) => `<div class="card"><div class="notif-item"><div class="notif-dot ${i % 2 === 1 ? 'green' : ''}">!</div><div style="flex:1;"><div class="row-between"><strong>${esc(a.title || "Obavijest")}</strong>${isAdmin ? `<button class="danger small" onclick="deleteAnnouncement('${esc(a.id)}')">Obriši</button>` : ""}</div><p class="muted" style="margin-top:4px; color:#ddd; font-size:13px;">${esc(a.body || a.content || "")}</p></div></div></div>`).join("");
+  }
+
+  async function addAnnouncement() {
+    const title = document.getElementById("ann-title").value.trim();
+    const body = document.getElementById("ann-body").value.trim();
+    const msg = document.getElementById("ann-msg");
+    if (!title && !body) { msg.textContent = "Upiši naslov ili tekst."; return; }
+    const { error } = await sb.from("announcements").insert({ title, body });
+    msg.className = error ? "msg" : "msg ok";
+    msg.textContent = error ? error.message : "Obavijest objavljena!";
+    if (!error) { document.getElementById("ann-title").value = ""; document.getElementById("ann-body").value = ""; loadAnnouncements(); }
+  }
+
+  async function deleteAnnouncement(id) { if (currentProfile?.role === "admin" && confirm("Obrisati obavijest?")) { await sb.from("announcements").delete().eq("id", id); loadAnnouncements(); } }
+  async function setMemberStatus(id, status) { if (currentProfile?.role === "admin") { await sb.from("profiles").update({ status }).eq("id", id); loadAllData(); } }
+
+  refresh();
+</script>
+</body>
+</html>
