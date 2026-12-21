@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MK Vitezovi MM — Klupski portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121212;
+      color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      margin: 0;
+    }
+    .card {
+      background: #1e1e1e;
+      padding: 22px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    h2, h3 {
+      text-align: center;
+      margin-top: 0;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: none;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    input {
+      background: #2b2b2b;
+      color: #fff;
+    }
+    button {
+      background: #fdcc09;
+      color: #121212;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #e4b606;
+    }
+    .box {
+      background: #292929;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-approve {
+      width: auto;
+      padding: 7px 12px;
+      margin: 0;
+      background: #28a745;
+      color: #fff;
+    }
+    .btn-logout {
+      background: #c92a2a;
+      color: #fff;
+      margin-top: 16px;
+    }
+    .toggle {
+      text-align: center;
+      cursor: pointer;
+      color: #fdcc09;
+      margin-top: 10px;
+    }
+    .muted {
+      color: #b5b5b5;
+      font-size: 13px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>MK Vitezovi MM</h2>
+
+    <div id="auth-section">
+      <div id="login-form">
+        <input type="email" id="login-email" placeholder="E-mail" autocomplete="email">
+        <input type="password" id="login-password" placeholder="Lozinka" autocomplete="current-password">
+        <button type="button" onclick="login()">Prijavi se</button>
+      </div>
+
+      <div id="register-form" class="hidden">
+        <input type="text" id="reg-name" placeholder="Ime i prezime / Nadimak">
+        <input type="email" id="reg-email" placeholder="E-mail" autocomplete="email">
+        <input type="password" id="reg-password" placeholder="Lozinka" autocomplete="new-password">
+        <button type="button" onclick="register()">Zatraži pristup</button>
+      </div>
+
+      <p class="toggle" onclick="toggleAuth()">
+        <span id="auth-toggle-text">Nemaš račun? Registriraj se</span>
+      </p>
+    </div>
+
+    <div id="app-section" class="hidden">
+      <p id="user-status-msg" class="box"></p>
+
+      <div id="events-area" class="hidden">
+        <h3>Događaji i prisustvo</h3>
+        <div id="events-list"></div>
+      </div>
+
+      <div id="admin-area" class="hidden">
+        <h3>Članovi na čekanju</h3>
+        <div id="pending-list"></div>
+      </div>
+
+      <button type="button" class="btn-logout" onclick="logout()">Odjavi se</button>
+    </div>
+  </div>
+
+  <script>
+    // Zamijeni sa svojim podacima iz Supabase -> Project Settings -> API
+    const SUPABASE_URL = 'TVOJ_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TVOJ_SUPABASE_ANON_KEY';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentUser = null;
+
+    function toggleAuth() {
+      const loginDiv = document.getElementById('login-form');
+      const registerDiv = document.getElementById('register-form');
+      const toggleText = document.getElementById('auth-toggle-text');
+
+      const showRegister = loginDiv.classList.toggle('hidden');
+      registerDiv.classList.toggle('hidden', !showRegister);
+      toggleText.textContent = showRegister
+        ? 'Već imaš račun? Prijavi se'
+        : 'Nemaš račun? Registriraj se';
+    }
+
+    async function register() {
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      if (!name || !email || !password) {
+        alert('Ispuni ime/nadimak, e-mail i lozinku.');
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { ime_nadimak: name } }
+      });
+
+      if (error) {
+        alert('Greška: ' + error.message);
+        return;
+      }
+
+      alert('Zahtjev je poslan. Čekaj odobrenje administratora.');
+      toggleAuth();
+    }
+
+    async function login() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert('Greška: ' + error.message);
+        return;
+      }
+
+      await checkUserSession();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      location.reload();
+    }
+
+    async function checkUserSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+
+      if (!session) {
+        document.getElementById('auth-section').classList.remove('hidden');
+        document.getElementById('app-section').classList.add('hidden');
+        return;
+      }
+
+      currentUser = session.user;
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('app-section').classList.remove('hidden');
+      document.getElementById('events-area').classList.add('hidden');
+      document.getElementById('admin-area').classList.add('hidden');
+
+      const { data: member, error } = await supabaseClient
+        .from('members')
+        .select('*')
+        .eq('id', currentUser.id)
+        .single();
+
+      if (error || !member) {
+        document.getElementById('user-status-msg').textContent = 'Profil još nije spreman. Pokušaj ponovno.';
+        return;
+      }
+
+      if (member.status === 'pending') {
+        document.getElementById('user-status-msg').textContent = 'Račun čeka odobrenje administratora.';
+        return;
+      }
+
+      if (member.status === 'revoked') {
+        document.getElementById('user-status-msg').textContent = 'Pristup je onemogućen.';
+        return;
+      }
+
+      document.getElementById('user-status-msg').textContent = 'Dobrodošao, ' + member.ime_nadimak;
+      document.getElementById('events-area').classList.remove('hidden');
+      await loadEvents();
+
+      if (member.is_admin) {
+        document.getElementById('admin-area').classList.remove('hidden');
+        await loadPendingMembers();
+      }
+    }
+
+    async function loadEvents() {
+      const eventsList = document.getElementById('events-list');
+      const { data: events, error } = await supabaseClient
+        .from('events')
+        .select('*')
+        .order('event_date', { ascending: false });
+
+      if (error) {
+        eventsList.innerHTML = '<p class="muted">Greška pri učitavanju događaja.</p>';
+        return;
+      }
+
+      if (!events || events.length === 0) {
+        eventsList.innerHTML = '<p class="muted">Trenutno nema unesenih događaja.</p>';
+        return;
+      }
+
+      const { data: attendanceRows } = await supabaseClient
+        .from('attendance')
+        .select('event_id, user_id');
+
+      const counts = {};
+      const myEvents = new Set();
+
+      (attendanceRows || []).forEach((row) => {
+        counts[row.event_id] = (counts[row.event_id] || 0) + 1;
+        if (row.user_id === currentUser.id) {
+          myEvents.add(row.event_id);
+        }
+      });
+
+      eventsList.innerHTML = events.map((ev) => {
+        const total = counts[ev.id] || 0;
+        const attended = myEvents.has(ev.id);
+        const dateText = ev.event_date ? ` (${ev.event_date})` : '';
+
+        return `
+          <div class="box">
+            <strong>${escapeHtml(ev.title)}</strong><span class="muted">${escapeHtml(dateText)}</span>
+            <div class="muted">Potvrđenih dolazaka: ${total}</div>
+            <button type="button" onclick="confirmAttendance(${ev.id})" ${attended ? 'disabled' : ''}>
+              ${attended ? 'Prisustvo zabilježeno' : 'Posjetio sam'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function confirmAttendance(eventId) {
+      const { error } = await supabaseClient
+        .from('attendance')
+        .insert({
+          event_id: eventId,
+          user_id: currentUser.id
+        });
+
+      if (error) {
+        alert('Greška: ' + error.message);
+        return;
+      }
+
+      await loadEvents();
+    }
+
+    async function loadPendingMembers() {
+      const pendingList = document.getElementById('pending-list');
+      const { data: pending, error } = await supabaseClient
+        .from('members')
+        .select('id, ime_nadimak, created_at')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        pendingList.innerHTML = '<p class="muted">Greška pri učitavanju zahtjeva.</p>';
+        return;
+      }
+
+      if (!pending || pending.length === 0) {
+        pendingList.innerHTML = '<p class="muted">Nema novih zahtjeva.</p>';
+        return;
+      }
+
+      pendingList.innerHTML = pending.map((mem) => `
+        <div class="box row">
+          <span>${escapeHtml(mem.ime_nadimak)}</span>
+          <button type="button" class="btn-approve" onclick="approveMember('${mem.id}')">Odobri</button>
+        </div>
+      `).join('');
+    }
+
+    async function approveMember(userId) {
+      const { error } = await supabaseClient
+        .from('members')
+        .update({ status: 'approved' })
+        .eq('id', userId);
+
+      if (error) {
+        alert('Greška: ' + error.message);
+        return;
+      }
+
+      await loadPendingMembers();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    checkUserSession();
+  </script>
+</body>
+</html>
